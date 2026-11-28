@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [3.0.0] — 2026-11-28
+
 ### Changed (breaking) — Firebase iOS SDK 13
 
 - **[Package.swift](Package.swift) depends on `firebase-ios-sdk` `from: "13.2.0"`** (from `12.13.0`). Firebase 13 needs the Swift 6.2.3 compiler, so the package does not resolve with Xcode earlier than 26.2. Its minimum iOS is 15.0, the same as this package's.
