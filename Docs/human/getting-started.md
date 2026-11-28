@@ -6,7 +6,7 @@ Add ModaalFirebase to your `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/modaal-agent/modaal-firebase-wrappers.git", from: "1.0.0"),
+  .package(url: "https://github.com/modaal-agent/modaal-firebase-wrappers.git", from: "3.0.0"),
 ]
 ```
 

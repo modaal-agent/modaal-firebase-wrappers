@@ -39,7 +39,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/modaal-agent/modaal-firebase-wrappers.git", from: "1.0.0"),
+  .package(url: "https://github.com/modaal-agent/modaal-firebase-wrappers.git", from: "3.0.0"),
 ]
 ```
 
@@ -163,18 +163,17 @@ wrapper.firestore.settings.isPersistenceEnabled = false  // escape hatch
 ## Requirements
 
 - iOS 15+
-- Swift 5.9+
-- Xcode 26.0+
+- Xcode 26.2+, for the Swift 6.2.3 compiler: Firebase 13 does not resolve with an earlier Xcode
 
 > **Note:** This library depends on the upstream [`firebase/firebase-ios-sdk`](https://github.com/firebase/firebase-ios-sdk) source distribution. Heavy components (gRPC, FirebaseFirestoreInternal, FirebaseAnalytics, abseil) ship as binary xcframeworks via Google's CDN; the Swift wrapper layers compile from source. First build adds 30–60 seconds versus a fully-prebuilt mirror — [`actions/cache@v4`](.github/workflows/ci.yml) keyed on `Package.resolved` makes warm CI builds match the v1.x baseline.
 
 ## Version Support
 
-**Supported Firebase SDK versions:** 12.x (12.12.0+)
+**Supported Firebase SDK versions:** 13.x (13.2.0+)
 
-**Version tracking policy:** ModaalFirebase tracks the latest Firebase major version. When Firebase ships a new major version (e.g., 13.0), we release a corresponding major version of ModaalFirebase within 4 weeks. The previous Firebase major version receives critical bug fixes on a maintenance branch for 6 months after the new major version ships.
+**Version tracking policy:** ModaalFirebase tracks the latest Firebase major version. When Firebase ships a new major version (e.g., 14.0), we release a corresponding major version of ModaalFirebase within 4 weeks. The previous Firebase major version receives critical bug fixes on a maintenance branch for 6 months after the new major version ships.
 
-**Minor/patch versions:** `Package.swift` uses `.upToNextMajor(from: "12.12.0")` for the Firebase SDK dependency. Consumers are free to resolve to any Firebase 12.x version within that range.
+**Minor/patch versions:** `Package.swift` declares the Firebase SDK dependency `from: "13.2.0"`, which SwiftPM reads as up to the next major. Consumers resolve any Firebase 13.x version from 13.2.0.
 
 ## License
 

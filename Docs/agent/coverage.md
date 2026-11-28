@@ -1,6 +1,6 @@
 # Protocol Coverage Audit
 
-Per-module coverage of the Firebase iOS SDK 12.x API surface. "Wrapped" means a protocol method exists. "Escape hatch" means accessible via the public underlying Firebase type on entry-point wrappers.
+Per-module coverage of the Firebase iOS SDK 13.x API surface. "Wrapped" means a protocol method exists. "Escape hatch" means accessible via the public underlying Firebase type on entry-point wrappers.
 
 ## ModaalFirebaseCore
 
@@ -47,7 +47,7 @@ No escape hatch needed — Core is a thin bootstrap layer.
 | `Auth.useEmulator(host:port:)` | Wrapped via `makeDefault(emulator:)` |
 | `OAuthProvider.appleCredential(withIDToken:rawNonce:fullName:)` | Wrapped via `FirebaseAuthCredentialProtocol.apple(idToken:rawNonce:fullName:)` (implicit-member syntax: `let c: FirebaseAuthCredentialProtocol = .apple(...)`) |
 | `GoogleAuthProvider.credential(withIDToken:accessToken:)` | Wrapped via `FirebaseAuthCredentialProtocol.google(idToken:accessToken:)` |
-| `OAuthProvider.credential(providerID:idToken:rawNonce:accessToken:)` (Microsoft, Yahoo, custom OIDC) | Escape hatch — Firebase 12.x's modern API takes an `AuthProviderID` enum (`.custom("oidc.my-provider")`) which would need its own wrapper (`ModaalAuthProviderID`) to keep `import FirebaseAuth` out of consumer code. Until that lands: `import FirebaseAuth` at the credential-construction call site only. |
+| `OAuthProvider.credential(providerID:idToken:rawNonce:accessToken:)` (Microsoft, Yahoo, custom OIDC) | Escape hatch — Firebase's API (12.x and 13.x) takes an `AuthProviderID` enum (`.custom("oidc.my-provider")`) which would need its own wrapper (`ModaalAuthProviderID`) to keep `import FirebaseAuth` out of consumer code. Until that lands: `import FirebaseAuth` at the credential-construction call site only. |
 
 **Escape hatch:** `FirebaseAuthWrapper.auth: Auth` (public)
 

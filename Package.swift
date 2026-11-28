@@ -25,7 +25,7 @@ let package = Package(
     .library(name: "ModaalFirebaseMocks", targets: ["ModaalFirebaseMocks"]),
   ],
   dependencies: [
-    .package(url: "https://github.com/firebase/firebase-ios-sdk.git", from: "12.13.0"),
+    .package(url: "https://github.com/firebase/firebase-ios-sdk.git", from: "13.2.0"),
   ],
   targets: [
     // MARK: - Core

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed (breaking) — Firebase iOS SDK 13
+
+- **[Package.swift](Package.swift) depends on `firebase-ios-sdk` `from: "13.2.0"`** (from `12.13.0`). Firebase 13 needs the Swift 6.2.3 compiler, so the package does not resolve with Xcode earlier than 26.2. Its minimum iOS is 15.0, the same as this package's.
+- **The wrapped API is unchanged.** Firebase 13's breaking changes are in modules this package does not wrap (Firebase AI Logic, In-App Messaging, the removed FirebaseMLModelDownloader), in the zip and Carthage distributions, and in GTMSessionFetcher's minimum, now 4.0.0. Two behaviour changes reach wrapped modules: Cloud Messaging routes a deep link through the scene delegate first in an app that has one, and Cloud Firestore requires C++17.
+- **Packages beside this one.** An app that also depends on `firebase-ios-sdk` directly moves that dependency to 13.x. `GoogleSignIn-iOS` 10.0.0 and later accept GTMSessionFetcher 4.x and 5.x. `data-connect-ios-sdk` accepts Firebase 13 from 11.12.7. An app package with this package, `GoogleSignIn-iOS` 10.1.0 and `data-connect-ios-sdk` 11.12.8 resolves `firebase-ios-sdk` 13.2.0, `app-check` 12.1.0 and `gtm-session-fetcher` 5.3.1, and builds for the iOS Simulator.
+
 ### Changed — generated mocks are `final`
 
 - **`scripts/generate-mocks.sh` re-pinned to `swift-sourcery-templates` 0.2.15** (from 0.2.14) and mocks regenerated. The entire diff across the 34 generated mocks is `class XMock` → `final class XMock` — 34 lines, no other change — because none of this package's protocols use the constructs 0.2.15 adds ([its CHANGELOG](https://github.com/ivanmisuno/swift-sourcery-templates/blob/master/CHANGELOG.md#0215--2026-08-06): `async` and actor-isolation preservation, Combine `AnyPublisher` subjects, `@Sendable` closure parameters, `@unchecked Sendable` on `Sendable`-refining protocols).
@@ -9,6 +15,21 @@
 - **Fixed the mock count printed by `scripts/generate-mocks.sh`.** It matched `^class .*Mock`, which stopped matching once mocks became `final`, so every module reported `0 mocks` while generating correctly. It now matches both forms.
 
 Verified with a library-target build, a SampleApp build, and the package test suite on the regenerated mocks.
+
+### Build infrastructure
+
+- **Mocks regenerated with Sourcery 2.4.1**, the version Homebrew installs. Only each generated file's header line changes.
+
+### Migration guide
+
+For app authors:
+1. **Use Xcode 26.2 or later.**
+2. **Bump the dependency:** `from: "2.0.0"` → `from: "3.0.0"` in your `Package.swift`.
+3. **Move the packages beside it:** a direct `firebase-ios-sdk` dependency to `from: "13.2.0"`, `GoogleSignIn-iOS` to `from: "10.0.0"` or later, and a generated Data Connect package to a `data-connect-ios-sdk` requirement that admits 11.12.7 (`from: "11.11.0"` does).
+4. **Replace any subclass of a generated mock** with the mock's `<method>Handler` closures.
+5. **No other source change is required.** The `Modaal*` protocols, factory methods and Combine extensions are unchanged from 2.1.0.
+
+Semver: 3.0.0 is a major release because SwiftPM can no longer resolve it with Firebase 12, an Xcode earlier than 26.2, or a package that pins Firebase 12. It is also a major release because a generated mock can no longer be subclassed. Version 2.x stays on Firebase 12 and receives critical fixes on a maintenance branch until 2027-05-28, per the README's version policy.
 
 ## [2.1.0] — 2026-05-18
 
