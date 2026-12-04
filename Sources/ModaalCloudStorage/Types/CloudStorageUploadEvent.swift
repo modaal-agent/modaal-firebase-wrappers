@@ -13,6 +13,12 @@ public enum CloudStorageUploadEvent {
   /// Determinate progress tick. `totalBytes` may be `0` briefly at the start
   /// of an upload before the underlying `Progress` reports the expected total;
   /// guard against divide-by-zero when computing fractions.
+  ///
+  /// Both counts include the small JSON object-metadata body that opens the
+  /// upload session, so they run slightly ahead of the payload: the final tick
+  /// has `bytesTransferred == totalBytes`, larger than the payload by the size
+  /// of that body. Compute fractions from the two values, not from the
+  /// payload size.
   case progress(bytesTransferred: Int64, totalBytes: Int64)
 
   /// The upload has been paused (in response to `pause()` on the task handle).

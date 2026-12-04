@@ -22,9 +22,25 @@ targets:
         # this, Messaging's auto-proxy runs on a background thread and the
         # Main Thread Checker traps, killing the test process.
         FirebaseAppDelegateProxyEnabled: false
+    # FirebaseAuth persists the signed-in user in the keychain, and the
+    # simulator keychain refuses a process without an application-identifier
+    # entitlement: every sign-in then fails with FIRAuthErrorDomain 17995 /
+    # SecItemAdd -34018 ("A required entitlement isn't present"). Pinning the
+    # entitlement to the bare bundle ID overrides the team prefix Xcode adds
+    # when the Mac has a signed-in team, so the host gets the same entitlements
+    # on a developer Mac and on a CI runner without a team.
+    entitlements:
+      path: EmulatorTestHost/EmulatorTestHost.entitlements
+      properties:
+        application-identifier: $(PRODUCT_BUNDLE_IDENTIFIER)
     settings:
       base:
-        CODE_SIGNING_ALLOWED: "NO"
+        # Ad-hoc "Sign to Run Locally" signing — no certificate or team needed.
+        # Entitlements are only embedded in a signed host.
+        CODE_SIGNING_ALLOWED: "YES"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
         PRODUCT_BUNDLE_IDENTIFIER: dev.modaal.firebase.emulator-test-host
         # Force-load every Objective-C class from the Firebase iOS SDK into
         # the host binary. Without this, classes the host app's Swift sources

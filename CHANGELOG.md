@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed — emulator integration tests
+
+The nightly Integration Tests workflow had failed in every run since it was added. All 25 emulator-backed tests now pass.
+
+- **The three Auth tests.** The test host app was built unsigned, so the simulator keychain refused FirebaseAuth's `SecItemAdd` (-34018, "A required entitlement isn't present") and every sign-in failed with `FIRAuthErrorDomain` 17995. [Tests/EmulatorTests/xcodegen.yml](Tests/EmulatorTests/xcodegen.yml) now signs the host ad hoc ("Sign to Run Locally", no team or certificate) with an `application-identifier` entitlement set to the bundle ID, so a developer Mac and a CI runner get the same entitlements.
+- **`testPutDataReportsProgressAndCompletes`** expected the final progress tick to equal the payload size. The byte counts include the JSON metadata body that opens the upload session, 128 bytes for the test's path, so the final tick is that much larger on every backend. The test now checks that the final tick is complete and covers the payload. The `.progress` doc comment on `CloudStorageUploadEvent` now states the overhead; the wrapper's behaviour is unchanged.
+- **`testPutDataPauseAndResumeReachesCompletion`** paused 50 ms into the upload, which raced it: on localhost the upload could finish first, or the emulator could already hold every byte and answer the resume's offset query with a plain-text `OK` instead of object metadata. The test now pauses before the upload sends any bytes, resumes from the `.paused` event, and checks the stored object.
+
 ## [3.0.0] — 2026-11-28
 
 ### Changed (breaking) — Firebase iOS SDK 13

@@ -12,9 +12,10 @@ ui-debug.log
 # Generated Xcode projects (XcodeGen output)
 *.xcodeproj
 
-# Generated Info.plist (XcodeGen output)
+# Generated Info.plist and entitlements (XcodeGen output)
 Examples/**/Info.plist
 Tests/EmulatorTests/**/Info.plist
+Tests/EmulatorTests/**/*.entitlements
 
 # Xcode user data
 xcuserdata/

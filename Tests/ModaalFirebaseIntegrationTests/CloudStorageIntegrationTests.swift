@@ -75,8 +75,15 @@ final class CloudStorageIntegrationTests: XCTestCase {
 
     XCTAssertFalse(progressTicks.isEmpty, "Expected at least one progress event")
     let last = progressTicks.last!
-    XCTAssertEqual(last.0, Int64(payload.count), "Final bytesTransferred should equal payload size")
-    XCTAssertEqual(last.1, Int64(payload.count), "Final totalBytes should equal payload size")
+    // The SDK's byte counts cover every request body of the resumable upload:
+    // the small JSON object-metadata body that opens the upload session, then
+    // the payload (GTMSessionUploadFetcher adds the initial body length to both
+    // counts). So the final tick is (payload + metadata, payload + metadata) —
+    // 128 bytes over the payload for this path — not (payload, payload).
+    XCTAssertEqual(last.0, last.1, "Final tick should report every expected byte sent")
+    XCTAssertGreaterThanOrEqual(last.1, Int64(payload.count), "Final totalBytes should include the whole payload")
+    XCTAssertLessThan(last.1 - Int64(payload.count), 4096,
+                      "Final totalBytes should exceed the payload only by the upload-session metadata body")
 
     try await delete(ref)
   }
@@ -113,15 +120,26 @@ final class CloudStorageIntegrationTests: XCTestCase {
 
   func testPutDataPauseAndResumeReachesCompletion() async throws {
     let ref: CloudStorageReferencing = storage.reference(withPath: "integ/\(UUID().uuidString).bin")
-    // Multi-MiB so the upload is in-flight long enough to observe pause/resume.
-    let payload = Data(repeating: 0x43, count: 8 * 1024 * 1024)
+    let payload = Data(repeating: 0x43, count: 1024 * 1024)
 
     final class State: @unchecked Sendable {
-      let lock = NSLock()
-      var pauseSeen = false
-      var resumeSeen = false
-      var onPaused: (() -> Void)?
-      var task: CloudStorageUploadTaskProtocol?
+      private let lock = NSLock()
+      private var _events: [String] = []
+      private var _task: CloudStorageUploadTaskProtocol?
+
+      var events: [String] { locked { _events } }
+      var task: CloudStorageUploadTaskProtocol? {
+        get { locked { _task } }
+        set { locked { _task = newValue } }
+      }
+      func record(_ event: String) { locked { _events.append(event) } }
+
+      // NSLock.withLock needs iOS 16; this target deploys to iOS 15.
+      private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+      }
     }
     let state = State()
 
@@ -129,36 +147,38 @@ final class CloudStorageIntegrationTests: XCTestCase {
       state.task = ref.putData(
         payload,
         events: { event in
-          state.lock.lock()
-          defer { state.lock.unlock() }
           switch event {
           case .paused:
-            state.pauseSeen = true
-            // Resume on the next runloop tick to give the pause observer
-            // a chance to settle before the resume request fires.
-            let onPaused = state.onPaused
-            state.onPaused = nil
-            DispatchQueue.main.async { onPaused?() }
+            state.record("paused")
+            // Delay the resume past the request that opens the upload session,
+            // in case the SDK had already sent it when pause() landed: until its
+            // response arrives the SDK has no upload URL to resume against.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+              state.task?.resume()
+            }
           case .resumed:
-            state.resumeSeen = true
+            state.record("resumed")
           default:
             break
           }
         },
         completion: { cont.resume(with: $0) }
       )
-
-      state.onPaused = {
-        state.task?.resume()
-      }
-      // Pause shortly after the upload starts so it has data in-flight to pause.
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-        state.task?.pause()
-      }
+      // Pause as soon as the upload exists, before it sends any payload bytes.
+      // Pausing after a delay races the upload: on localhost it can finish
+      // first (pause() is then a no-op and no events fire), or the emulator can
+      // already hold every byte, in which case resume()'s offset query gets a
+      // plain-text "OK" body where the SDK expects object-metadata JSON, and the
+      // upload fails with "Invalid data returned from the server: OK".
+      state.task?.pause()
     }
 
-    XCTAssertTrue(state.pauseSeen, "Expected .paused event during upload")
-    XCTAssertTrue(state.resumeSeen, "Expected .resumed event during upload")
+    let events = state.events
+    let pausedAt = try XCTUnwrap(events.firstIndex(of: "paused"), "Expected a .paused event, got \(events)")
+    XCTAssertTrue(events[pausedAt...].contains("resumed"), "Expected a .resumed event after .paused, got \(events)")
+
+    let fetched = try await get(ref)
+    XCTAssertEqual(fetched, payload, "The resumed upload should store the whole payload")
 
     try await delete(ref)
   }
